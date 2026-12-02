@@ -731,23 +731,28 @@
   var COMMISH_PASS = 'fm2026';
 
   // ── SLATE CONFIG (updated each week) ──
-  var CURRENT_WEEK = 11;
+  var CURRENT_WEEK = 13;
   var SEASON = 2026;
-  var PICKS_DEADLINE = '2026-11-22T10:00:00-08:00';
+  var PICKS_DEADLINE = '2026-12-06T10:00:00-08:00';
   var GAMES = [
-    { id: 'game1',  away: 'Dolphins',    home: 'Bills',        day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game2',  away: 'Saints',      home: 'Bears',        day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game3',  away: 'Titans',      home: 'Cowboys',      day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game4',  away: 'Buccaneers',  home: 'Lions',        day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game5',  away: 'Cardinals',   home: 'Chiefs',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game6',  away: 'Steelers',    home: 'Eagles',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game7',  away: 'Ravens',      home: 'Panthers',     day: 'Sunday Early',    time: 'Sun 1:00 PM' },
-    { id: 'game8',  away: 'Jets',        home: 'Chargers',     day: 'Sunday Late',     time: 'Sun 4:05 PM' },
-    { id: 'game9',  away: 'Raiders',     home: 'Broncos',      day: 'Sunday Late',     time: 'Sun 4:25 PM' },
-    { id: 'game10', away: 'Jaguars',     home: 'Giants',       day: 'Sunday Late',     time: 'Sun 4:25 PM' },
-    { id: 'game11', away: 'Vikings',     home: '49ers',        day: 'Monday Night',    time: 'Mon 8:20 PM' },
-    { id: 'game12', away: 'Bengals',     home: 'Commanders',   day: 'Tuesday Night',   time: 'Tue 8:15 PM' },
+    { id: 'game1',  away: 'Lions',       home: 'Falcons',      day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game2',  away: 'Jaguars',     home: 'Bears',        day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game3',  away: 'Bengals',     home: 'Browns',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game4',  away: 'Commanders',  home: 'Titans',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game5',  away: 'Packers',     home: 'Saints',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game6',  away: '49ers',       home: 'Giants',       day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game7',  away: 'Rams',        home: 'Buccaneers',   day: 'Sunday Early',    time: 'Sun 1:00 PM' },
+    { id: 'game8',  away: 'Dolphins',    home: 'Broncos',      day: 'Sunday Late',     time: 'Sun 4:05 PM' },
+    { id: 'game9',  away: 'Eagles',      home: 'Cardinals',    day: 'Sunday Late',     time: 'Sun 4:05 PM' },
+    { id: 'game10', away: 'Panthers',    home: 'Vikings',      day: 'Sunday Late',     time: 'Sun 4:25 PM' },
+    { id: 'game11', away: 'Bills',       home: 'Patriots',     day: 'Sunday Late',     time: 'Sun 4:25 PM' },
+    { id: 'game12', away: 'Texans',      home: 'Steelers',     day: 'Sunday Night',    time: 'Sun 8:20 PM' },
+    { id: 'game13', away: 'Cowboys',     home: 'Seahawks',     day: 'Monday Night',    time: 'Mon 8:15 PM' },
   ];
+
+  var SKIPPED_WEEKS = {
+    12: 'No Pick\'em this week — the commissioner forgot to post the slate. Back in action for Week 13!'
+  };
 
   var FRANCHISES = [
     'MitchC23','blitzkriegbalers','HomemadeSalsa','jimpjimp',
@@ -802,10 +807,12 @@
   }
 
   function init() {
-    if (GAMES.length === 0) return;
-
     document.getElementById('week-subtitle').innerHTML =
       'Week ' + CURRENT_WEEK + ' &middot; ' + SEASON + ' Season &middot; Win FAAB';
+
+    buildArchiveList();
+
+    if (GAMES.length === 0) return;
 
     renderDeadlineBar();
     renderGames();
@@ -814,7 +821,6 @@
     document.getElementById('submit-area').hidden = false;
     loadResults();
     loadAllPicks();
-    buildArchiveList();
 
     document.getElementById('franchise-select').addEventListener('change', onFranchiseChange);
     document.getElementById('submit-btn').addEventListener('click', submitPicks);
@@ -843,6 +849,10 @@
         if (match) weeks.push(parseInt(match[1], 10));
       });
       if (weeks.indexOf(CURRENT_WEEK) === -1) weeks.push(CURRENT_WEEK);
+      Object.keys(SKIPPED_WEEKS).forEach(function(w) {
+        w = parseInt(w, 10);
+        if (weeks.indexOf(w) === -1) weeks.push(w);
+      });
       weeks.sort(function(a, b) { return b - a; });
 
       var list = document.getElementById('archive-list');
@@ -884,6 +894,16 @@
     document.getElementById('commish-panel').hidden = true;
 
     renderDeadlineBar();
+
+    if (SKIPPED_WEEKS[week]) {
+      viewingGames = [];
+      document.getElementById('games-container').innerHTML =
+        '<div class="empty-state"><h2>Week ' + week + ' — Skipped</h2><p>' + SKIPPED_WEEKS[week] + '</p></div>';
+      document.getElementById('tiebreaker-area').hidden = true;
+      document.getElementById('leaderboard-area').hidden = true;
+      document.getElementById('winner-area').innerHTML = '';
+      return;
+    }
 
     if (isCurrentWeek) {
       viewingGames = GAMES;
